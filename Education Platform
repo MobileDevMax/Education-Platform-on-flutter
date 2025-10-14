@@ -1,0 +1,386 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(EducationApp());
+
+class EducationApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Education Platform',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: CoursesScreen(),
+    );
+  }
+}
+
+class Course {
+  final String id;
+  final String title;
+  final String description;
+  final List<Lesson> lessons;
+  final Test test;
+
+  Course({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.lessons,
+    required this.test,
+  });
+}
+
+class Lesson {
+  final String title;
+  final String content;
+
+  Lesson({required this.title, required this.content});
+}
+
+class Test {
+  final List<Question> questions;
+
+  Test({required this.questions});
+}
+
+class Question {
+  final String question;
+  final List<String> options;
+  final int correctAnswerIndex;
+
+  Question({
+    required this.question,
+    required this.options,
+    required this.correctAnswerIndex,
+  });
+}
+
+final List<Course> courses = [
+  Course(
+    id: 'course1',
+    title: 'Flutter Basics',
+    description: 'Learn the basics of Flutter development.',
+    lessons: [
+      Lesson(
+        title: 'Introduction to Flutter',
+        content: 'Flutter is Google’s UI toolkit for building natively compiled applications...',
+      ),
+      Lesson(
+        title: 'Widgets 101',
+        content: 'Everything in Flutter is a widget. Widgets describe what their view should look like...',
+      ),
+    ],
+    test: Test(
+      questions: [
+        Question(
+          question: 'What is a widget in Flutter?',
+          options: [
+            'A reusable component',
+            'A database',
+            'An API',
+            'A programming language',
+          ],
+          correctAnswerIndex: 0,
+        ),
+        Question(
+          question: 'Which company developed Flutter?',
+          options: [
+            'Apple',
+            'Google',
+            'Microsoft',
+            'Facebook',
+          ],
+          correctAnswerIndex: 1,
+        ),
+      ],
+    ),
+  ),
+  Course(
+    id: 'course2',
+    title: 'Dart Programming',
+    description: 'Master Dart programming language for Flutter.',
+    lessons: [
+      Lesson(
+        title: 'Dart Basics',
+        content: 'Dart is a client-optimized language for fast apps on any platform...',
+      ),
+      Lesson(
+        title: 'Functions and Variables',
+        content: 'Functions are a core building block in Dart...',
+      ),
+    ],
+    test: Test(
+      questions: [
+        Question(
+          question: 'What type of language is Dart?',
+          options: [
+            'Scripting language',
+            'Client-optimized language',
+            'Markup language',
+            'Database query language',
+          ],
+          correctAnswerIndex: 1,
+        ),
+        Question(
+          question: 'Which keyword is used to declare a variable in Dart?',
+          options: [
+            'var',
+            'let',
+            'const',
+            'int',
+          ],
+          correctAnswerIndex: 0,
+        ),
+      ],
+    ),
+  ),
+];
+
+class CoursesScreen extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Courses'),
+      ),
+      body: ListView.builder(
+        itemCount: courses.length,
+        itemBuilder: (ctx, index) {
+          final course = courses[index];
+          return Card(
+            margin: EdgeInsets.all(10),
+            child: ListTile(
+              title: Text(course.title),
+              subtitle: Text(course.description),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => CourseDetailScreen(course: course),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class CourseDetailScreen extends StatelessWidget {
+  final Course course;
+
+  CourseDetailScreen({required this.course});
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(course.title),
+          bottom: TabBar(
+            tabs: [
+              Tab(text: 'Lessons'),
+              Tab(text: 'Test'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            LessonsList(lessons: course.lessons),
+            TestScreen(test: course.test),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class LessonsList extends StatelessWidget {
+  final List<Lesson> lessons;
+
+  LessonsList({required this.lessons});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      itemCount: lessons.length,
+      itemBuilder: (ctx, index) {
+        final lesson = lessons[index];
+        return Card(
+          margin: EdgeInsets.all(10),
+          child: ListTile(
+            title: Text(lesson.title),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => LessonDetailScreen(lesson: lesson),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class LessonDetailScreen extends StatelessWidget {
+  final Lesson lesson;
+
+  LessonDetailScreen({required this.lesson});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(lesson.title),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Text(
+          lesson.content,
+          style: TextStyle(fontSize: 16),
+        ),
+      ),
+    );
+  }
+}
+
+class TestScreen extends StatefulWidget {
+  final Test test;
+
+  TestScreen({required this.test});
+
+  @override
+  _TestScreenState createState() => _TestScreenState();
+}
+
+class _TestScreenState extends State<TestScreen> {
+  int _currentQuestionIndex = 0;
+  Map<int, int> _selectedAnswers = {};
+  bool _showResult = false;
+  int _score = 0;
+
+  void _selectAnswer(int optionIndex) {
+    setState(() {
+      _selectedAnswers[_currentQuestionIndex] = optionIndex;
+    });
+  }
+
+  void _nextQuestion() {
+    if (_selectedAnswers[_currentQuestionIndex] == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Please select an answer before proceeding')),
+      );
+      return;
+    }
+    if (_currentQuestionIndex < widget.test.questions.length - 1) {
+      setState(() {
+        _currentQuestionIndex++;
+      });
+    } else {
+      _calculateScore();
+    }
+  }
+
+  void _calculateScore() {
+    int score = 0;
+    widget.test.questions.asMap().forEach((index, question) {
+      if (_selectedAnswers[index] == question.correctAnswerIndex) {
+        score++;
+      }
+    });
+    setState(() {
+      _score = score;
+      _showResult = true;
+    });
+  }
+
+  void _restartTest() {
+    setState(() {
+      _currentQuestionIndex = 0;
+      _selectedAnswers.clear();
+      _showResult = false;
+      _score = 0;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_showResult) {
+      return Center(
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'Test Completed',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 20),
+              Text(
+                'Your score is $_score out of ${widget.test.questions.length}',
+                style: TextStyle(fontSize: 20),
+              ),
+              SizedBox(height: 40),
+              ElevatedButton(
+                onPressed: _restartTest,
+                child: Text('Retake Test'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final question = widget.test.questions[_currentQuestionIndex];
+    final selectedAnswer = _selectedAnswers[_currentQuestionIndex];
+
+    return Padding(
+      padding: EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Question ${_currentQuestionIndex + 1} of ${widget.test.questions.length}:',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          SizedBox(height: 10),
+          Text(
+            question.question,
+            style: TextStyle(fontSize: 18),
+          ),
+          SizedBox(height: 20),
+          ...question.options.asMap().entries.map(
+                (entry) => RadioListTile<int>(
+                  title: Text(entry.value),
+                  value: entry.key,
+                  groupValue: selectedAnswer,
+                  onChanged: (value) {
+                    if (value != null) {
+                      _selectAnswer(value);
+                    }
+                  },
+                ),
+              ),
+          Spacer(),
+          Align(
+            alignment: Alignment.bottomRight,
+            child: ElevatedButton(
+              onPressed: _nextQuestion,
+              child: Text(
+                _currentQuestionIndex == widget.test.questions.length - 1
+                    ? 'Finish'
+                    : 'Next',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
